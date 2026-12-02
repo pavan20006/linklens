@@ -6,8 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Check a website link for phishing warning signs and verify its DNS without opening the page.">
   <title>LinkLens — Website safety checker</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="checker.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=official-domain">
+  <script src="checker.js?v=official-domain" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -29,6 +29,11 @@
           <input id="target" name="target" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" placeholder="https://example.com" required aria-describedby="scan-error">
           <button id="submit" type="submit">Scan link</button>
         </div>
+        <div class="official-field">
+          <label for="official-domain">Official domain <span class="optional">(optional)</span></label>
+          <input id="official-domain" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="example.com" aria-describedby="official-help scan-error">
+          <p id="official-help">Enter the domain you expect from a source you trust.</p>
+        </div>
         <p id="scan-error" class="error" role="alert" hidden></p>
       </form>
       <div class="examples" aria-label="Example links">
@@ -36,8 +41,9 @@
         <button type="button" data-example="https://example.com">example.com</button>
         <button type="button" data-example="http://example.com">HTTP link</button>
         <button type="button" data-example="https://example.com/?next=https%3A%2F%2Fexample.org">Embedded link</button>
+        <button type="button" data-example="https://example.com.example.org" data-official-domain="example.com">Lookalike domain</button>
       </div>
-      <p class="privacy">The page never opens the link. Only the hostname is sent to Google Public DNS.</p>
+      <p class="privacy">LinkLens never opens the link. It sends the scanned hostname to Google Public DNS. The official domain comparison runs in your browser.</p>
       <p id="progress" class="visually-hidden" role="status"></p>
     </section>
 

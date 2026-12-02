@@ -42,6 +42,32 @@ function parseTarget(input) {
   return { url, host, domain, authority, explicitProtocol, ipAddress, lookup };
 }
 
+function parseOfficialDomain(input) {
+  const address = input.trim();
+  if (!address) return '';
+
+  const message = 'Enter just the official domain, such as example.com.';
+  if (/[\\/:?#@%]/.test(address)) throw new Error(message);
+  try {
+    const domain = parseTarget(address);
+    if (domain.lookup) return domain.domain;
+  } catch {
+    // Use a domain-specific error for this field.
+  }
+  throw new Error(message);
+}
+
+function compareOfficialDomain(target, officialDomain) {
+  const title = 'Official domain comparison';
+  if (target.domain === officialDomain) {
+    return { title, tone: 'clear', state: 'Exact match', detail: 'The actual hostname matches ' + officialDomain + ', the domain you entered.' };
+  }
+  if (target.domain.endsWith('.' + officialDomain)) {
+    return { title, tone: 'caution', state: 'Subdomain', detail: target.host + ' is a subdomain of ' + officialDomain + '. Check whether you expect this exact hostname.' };
+  }
+  return { title, tone: 'caution', state: 'Different domain', detail: 'The link points to ' + target.host + '. You entered ' + officialDomain + '.' };
+}
+
 function embeddedHosts(url, domain) {
   const hosts = new Set();
   for (const value of url.searchParams.values()) {
@@ -160,6 +186,7 @@ function setup() {
   const get = id => document.getElementById(id);
   const form = get('scan-form');
   const input = get('target');
+  const officialInput = get('official-domain');
   const button = get('submit');
   const error = get('scan-error');
   const results = get('results');
@@ -177,6 +204,7 @@ function setup() {
 
   function clearError() {
     input.removeAttribute('aria-invalid');
+    officialInput.removeAttribute('aria-invalid');
     error.hidden = true;
     error.textContent = '';
   }
@@ -295,24 +323,32 @@ function setup() {
     clearError();
     results.hidden = true;
     let target;
+    let officialDomain;
+    let field = input;
     try {
       target = parseTarget(input.value);
+      field = officialInput;
+      officialDomain = parseOfficialDomain(officialInput.value);
     } catch (problem) {
       error.textContent = problem.message;
       error.hidden = false;
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
       return;
     }
 
     button.disabled = true;
     input.readOnly = true;
+    officialInput.readOnly = true;
     historyControls.disabled = true;
     examples.forEach(example => { example.disabled = true; });
     button.textContent = 'Scanning…';
     progress.textContent = 'Checking ' + target.host + '.';
     try {
-      const report = makeReport(target, [...inspectLink(target), await inspectDns(target)]);
+      const checks = inspectLink(target);
+      if (officialDomain) checks.unshift(compareOfficialDomain(target, officialDomain));
+      checks.push(await inspectDns(target));
+      const report = makeReport(target, checks);
       recentScans.unshift(report);
       if (recentScans.length > scanLimit) recentScans.pop();
       renderHistory();
@@ -320,6 +356,7 @@ function setup() {
     } finally {
       button.disabled = false;
       input.readOnly = false;
+      officialInput.readOnly = false;
       historyControls.disabled = false;
       examples.forEach(example => { example.disabled = false; });
       button.textContent = 'Scan link';
@@ -327,9 +364,11 @@ function setup() {
     }
   });
   input.addEventListener('input', clearError);
+  officialInput.addEventListener('input', clearError);
   examples.forEach(example => {
     example.addEventListener('click', () => {
       input.value = example.dataset.example;
+      officialInput.value = example.dataset.officialDomain || '';
       form.requestSubmit();
     });
   });
