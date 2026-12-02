@@ -35,6 +35,7 @@
         <span>Try an example</span>
         <button type="button" data-example="https://example.com">example.com</button>
         <button type="button" data-example="http://example.com">HTTP link</button>
+        <button type="button" data-example="https://example.com/?next=https%3A%2F%2Fexample.org">Embedded link</button>
       </div>
       <p class="privacy">The page never opens the link. Only the hostname is sent to Google Public DNS.</p>
       <p id="progress" class="visually-hidden" role="status"></p>
@@ -44,21 +45,46 @@
       <div class="result-top">
         <span class="verdict" id="verdict"></span>
         <h2 id="result-title" tabindex="-1"></h2>
-        <p class="result-host" id="result-host"></p>
         <p id="result-description"></p>
       </div>
+      <dl class="destination" aria-label="Link destination">
+        <div><dt>Actual host</dt><dd id="result-host"></dd></div>
+        <div><dt>Protocol</dt><dd id="result-protocol"></dd></div>
+        <div><dt>Port</dt><dd id="result-port"></dd></div>
+      </dl>
       <ul class="checks" id="checks"></ul>
-      <div class="result-bottom"><a id="reputation" target="_blank" rel="noopener noreferrer" hidden>Check domain reputation on Google</a></div>
+      <div class="result-bottom">
+        <button type="button" class="secondary-button" id="copy-report">Copy report</button>
+        <a id="reputation" target="_blank" rel="noopener noreferrer" hidden>Check domain reputation on Google</a>
+      </div>
+      <p id="copy-status" class="copy-status" role="status"></p>
+      <div id="copy-fallback" class="copy-fallback" hidden>
+        <label for="copy-text">Scan report</label>
+        <textarea id="copy-text" rows="6" readonly></textarea>
+      </div>
+    </section>
+
+    <section class="scan-history" id="history" aria-labelledby="history-title" hidden>
+      <fieldset id="history-controls" aria-label="Recent scans">
+        <div class="history-top">
+          <div>
+            <h2 id="history-title">Recent scans</h2>
+            <p>Available until you refresh or close this page.</p>
+          </div>
+          <button type="button" class="secondary-button" id="clear-history">Clear history</button>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+      </fieldset>
     </section>
 
     <aside class="coverage" aria-labelledby="coverage-title">
       <h2 id="coverage-title">What the scan covers</h2>
       <div class="coverage-grid">
         <div><span class="step-icon" aria-hidden="true">▤</span><h3>HTTPS in the URL</h3><p>Checks whether the link requests an encrypted connection.</p></div>
-        <div><span class="step-icon" aria-hidden="true">◎</span><h3>URL warning signs</h3><p>Flags misleading address formats, including hidden hosts and lookalike characters.</p></div>
+        <div><span class="step-icon" aria-hidden="true">◎</span><h3>URL warning signs</h3><p>Flags misleading address formats, lookalike characters, and other website addresses embedded in the link.</p></div>
         <div><span class="step-icon" aria-hidden="true">⌁</span><h3>Domain lookup</h3><p>Checks for DNS address records using a live public resolver.</p></div>
       </div>
-      <p class="scope">A clean result means these checks found no obvious red flags. Page content, certificates, redirects, and malware are outside the scan.</p>
+      <p class="scope">A clean result means these checks found no obvious red flags. Page content, certificates, live redirects, and malware are outside the scan.</p>
     </aside>
   </main>
   <footer><span>LinkLens</span><span>Website safety checker</span></footer>
