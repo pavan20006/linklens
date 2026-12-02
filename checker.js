@@ -276,6 +276,19 @@ function setup() {
     }
   });
 
+  get('download-report').addEventListener('click', () => {
+    const file = new Blob([reportText(currentReport)], { type: 'text/plain;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'linklens-report.txt';
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (button.disabled) return;
