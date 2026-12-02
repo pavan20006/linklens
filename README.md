@@ -1,0 +1,19 @@
+# LinkLens
+
+LinkLens checks a website link for common phishing warning signs. Paste an address to check its HTTPS scheme and URL structure and look up its DNS records. Each result explains which checks passed, which found warning signs, and which could not be verified.
+
+LinkLens runs in the browser without a build step, backend, or API key. The DNS lookup sends only the hostname to Google Public DNS. The checker never opens the submitted website. The results cover URL structure and DNS and cannot establish whether the page is safe. For a separate reputation check, use the Google Safe Browsing link shown in the results.
+
+## Run locally
+
+From the repository directory, run:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Live DNS checks require an internet connection.
+
+## Host on GitHub Pages
+
+If GitHub Pages is available for your repository, open **Settings → Pages**, select **Deploy from a branch**, and choose **main** and **/(root)**. GitHub will show the deployed URL in the Pages settings. Check the Pages visibility before sharing the URL.

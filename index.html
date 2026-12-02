@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Check a website link for phishing warning signs and verify its DNS without opening the page.">
+  <title>LinkLens — Website safety checker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="checker.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="bar"><a class="wordmark" href="./"><span class="brand-icon" aria-hidden="true"></span>LinkLens</a><span class="bar-label">Website safety checker</span></div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-inner">
+        <h1 id="title">Check before<br>you <em>click.</em></h1>
+        <p>Paste a website link to spot common phishing warning signs and see whether the domain resolves.</p>
+      </div>
+      <div class="radar" aria-hidden="true"><div class="radar-grid"></div><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="radar-core"><i></i></div></div>
+    </section>
+
+    <section class="scanner" aria-label="Scan a website link">
+      <form id="scan-form" novalidate>
+        <label for="target">Website address</label>
+        <div class="scan-fields">
+          <input id="target" name="target" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" placeholder="https://example.com" required aria-describedby="scan-error">
+          <button id="submit" type="submit">Scan link</button>
+        </div>
+        <p id="scan-error" class="error" role="alert" hidden></p>
+      </form>
+      <div class="examples" aria-label="Example links">
+        <span>Try an example</span>
+        <button type="button" data-example="https://example.com">example.com</button>
+        <button type="button" data-example="http://example.com">HTTP link</button>
+      </div>
+      <p class="privacy">The page never opens the link. Only the hostname is sent to Google Public DNS.</p>
+      <p id="progress" class="visually-hidden" role="status"></p>
+    </section>
+
+    <section class="results" id="results" aria-labelledby="result-title" hidden>
+      <div class="result-top">
+        <span class="verdict" id="verdict"></span>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p class="result-host" id="result-host"></p>
+        <p id="result-description"></p>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div class="result-bottom"><a id="reputation" target="_blank" rel="noopener noreferrer" hidden>Check domain reputation on Google</a></div>
+    </section>
+
+    <aside class="coverage" aria-labelledby="coverage-title">
+      <h2 id="coverage-title">What the scan covers</h2>
+      <div class="coverage-grid">
+        <div><span class="step-icon" aria-hidden="true">▤</span><h3>HTTPS in the URL</h3><p>Checks whether the link requests an encrypted connection.</p></div>
+        <div><span class="step-icon" aria-hidden="true">◎</span><h3>URL warning signs</h3><p>Flags misleading address formats, including hidden hosts and lookalike characters.</p></div>
+        <div><span class="step-icon" aria-hidden="true">⌁</span><h3>Domain lookup</h3><p>Checks for DNS address records using a live public resolver.</p></div>
+      </div>
+      <p class="scope">A clean result means these checks found no obvious red flags. Page content, certificates, redirects, and malware are outside the scan.</p>
+    </aside>
+  </main>
+  <footer><span>LinkLens</span><span>Website safety checker</span></footer>
+</body>
+</html>
