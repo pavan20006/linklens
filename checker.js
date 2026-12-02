@@ -3,6 +3,10 @@
 const shorteners = new Set(['bit.ly', 'buff.ly', 'cutt.ly', 'is.gd', 'rb.gy', 't.co', 'tinyurl.com']);
 const dnsTypes = [{ type: 1, label: 'IPv4' }, { type: 28, label: 'IPv6' }];
 const scanLimit = 5;
+const phishingFeedUrl = 'https://malware-filter.gitlab.io/malware-filter/phishing-filter-hosts.txt';
+const phishingFeedMaxAge = 48 * 60 * 60 * 1000;
+const phishingFeedCacheTime = 15 * 60 * 1000;
+let cachedPhishingFeed;
 
 function parseTarget(input) {
   const address = input.trim();
@@ -146,12 +150,63 @@ async function inspectDns(target, fetcher = fetch) {
   }
 }
 
+async function loadPhishingFeed(fetcher) {
+  if (cachedPhishingFeed?.expiresAt > Date.now()) return cachedPhishingFeed.hostnames;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetcher(phishingFeedUrl, { signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+    if (!response.ok) throw new Error('Phishing feed unavailable.');
+    const text = await response.text();
+    const generatedAt = Date.parse(text.match(/^# Updated: (.+)$/m)?.[1]);
+    const now = Date.now();
+    if (!Number.isFinite(generatedAt) || generatedAt > now + 5 * 60 * 1000 || now - generatedAt >= phishingFeedMaxAge) {
+      throw new Error('Phishing feed timestamp is missing or out of date.');
+    }
+
+    const hostnames = new Set();
+    for (const line of text.split(/\r?\n/)) {
+      const hostname = line.match(/^0\.0\.0\.0[ \t]+([a-z0-9.-]+)[ \t]*$/i)?.[1];
+      if (hostname) hostnames.add(hostname.toLowerCase().replace(/\.$/, ''));
+    }
+    if (!hostnames.size) throw new Error('Phishing feed contained no entries.');
+
+    const expiresAt = Math.min(now + phishingFeedCacheTime, generatedAt + phishingFeedMaxAge);
+    cachedPhishingFeed = { hostnames, expiresAt };
+    return hostnames;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function inspectPhishingReports(target, fetcher = fetch) {
+  const title = 'Known phishing reports';
+  if (!target.lookup) {
+    return { title, tone: 'unknown', state: 'Skipped', detail: 'This blocklist check applies to public domain names.' };
+  }
+
+  let reportedHosts;
+  try {
+    reportedHosts = await loadPhishingFeed(fetcher);
+  } catch {
+    return { title, tone: 'unknown', state: 'Unavailable', detail: 'LinkLens could not load a current copy of the phishing blocklist.' };
+  }
+  if (reportedHosts.has(target.domain)) {
+    return { title, tone: 'danger', state: 'Listed', detail: 'The Phishing Hosts Blocklist lists this exact hostname.' };
+  }
+  return { title, tone: 'clear', state: 'No match', detail: 'This exact hostname was absent from the Phishing Hosts Blocklist. New or unreported phishing sites may be missing.' };
+}
+
 function summarize(checks) {
+  if (checks.some(check => check.tone === 'danger')) {
+    return { tone: 'danger', label: 'Reported hostname', title: 'Phishing report found', detail: 'The exact hostname appears on a phishing blocklist. Avoid opening the link or entering information.' };
+  }
   if (checks.some(check => check.tone === 'caution')) {
     return { tone: 'caution', label: 'Use caution', title: 'Warning signs found', detail: 'Review the findings before opening the link or entering any information.' };
   }
   if (checks.some(check => check.tone === 'unknown')) {
-    return { tone: 'unknown', label: 'Unverified', title: 'Could not verify this link', detail: 'The address passed the URL checks, but its public DNS could not be confirmed.' };
+    return { tone: 'unknown', label: 'Unverified', title: 'Could not verify this link', detail: 'Some checks could not be completed. See the results below for details.' };
   }
   return { tone: 'clear', label: 'Checks passed', title: 'No obvious red flags', detail: 'The link passed the checks below. These checks cannot confirm that the page is safe.' };
 }
@@ -347,7 +402,8 @@ function setup() {
     try {
       const checks = inspectLink(target);
       if (officialDomain) checks.unshift(compareOfficialDomain(target, officialDomain));
-      checks.push(await inspectDns(target));
+      const [dns, phishing] = await Promise.all([inspectDns(target), inspectPhishingReports(target)]);
+      checks.push(phishing, dns);
       const report = makeReport(target, checks);
       recentScans.unshift(report);
       if (recentScans.length > scanLimit) recentScans.pop();

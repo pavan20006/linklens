@@ -6,7 +6,9 @@ The report shows the actual host, protocol, and port. It flags links that contai
 
 Enter an **Official domain** to compare the scanned hostname with a domain you already trust. An exact match is shown separately from a subdomain or a different domain. The comparison stays in the browser and is included in the report.
 
-LinkLens runs in the browser without a build step, backend, or API key. The DNS lookup sends only the hostname to Google Public DNS. The checker never opens the submitted website. The results cover URL structure and DNS and cannot establish whether the page is safe. For a separate reputation check, use the Google Safe Browsing link shown in the results.
+LinkLens downloads the [Phishing Hosts Blocklist](https://gitlab.com/malware-filter/phishing-filter) and checks for an exact hostname match in the browser. It reports whether the hostname was listed, absent, or could not be checked against a current copy. The feed is published by Malware Filter and its filters are licensed under [CC BY-SA 4.0](https://gitlab.com/malware-filter/phishing-filter#license). The feed request contains no scanned hostname or URL. For a separate reputation check, use the Google Safe Browsing link shown in the results.
+
+LinkLens runs in the browser without a build step, backend, or API key. The DNS lookup sends only the hostname to Google Public DNS. The checker never opens the submitted website. These checks cannot establish whether a page is safe.
 
 ## Run locally
 

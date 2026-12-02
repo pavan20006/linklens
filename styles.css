@@ -69,6 +69,7 @@ label { display: block; font-weight: 650; margin-bottom: 11px; }
 .verdict { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 4px 10px; font-size: .875rem; color: var(--muted); }
 .verdict[data-tone="clear"] { color: var(--lime); }
 .verdict[data-tone="caution"] { color: var(--amber); }
+.verdict[data-tone="danger"], .check-state[data-tone="danger"] { color: #ff9c9c; }
 .result-top h2 { font-size: clamp(1.55rem, 5vw, 2.15rem); margin-top: 9px; letter-spacing: -.035em; }
 .result-top p { margin-top: 8px; }
 .destination { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; margin: 0 0 18px; padding: 14px 16px; background: #0c1713; border: 1px solid var(--line); border-radius: 10px; }
@@ -97,13 +98,17 @@ label { display: block; font-weight: 650; margin-bottom: 11px; }
 .history-host { overflow-wrap: anywhere; }
 .coverage { margin-block: 38px 27px; }
 .coverage h2 { font-size: 1.28rem; letter-spacing: -.032em; margin-bottom: 14px; }
-.coverage-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); }
+.coverage-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); }
 .coverage-grid > div { border-top: 1px solid var(--line); padding: 17px 14px 10px 0; }
 .step-icon { display: inline-grid; place-items: center; color: var(--lime); border-radius: 8px; border: 1px solid #405b4c; width: 34px; height: 34px; font-size: 1.2rem; margin-bottom: 10px; }
 .coverage h3 { font-size: 1rem; margin-bottom: 5px; }
 .coverage-grid p { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.coverage-grid a { text-underline-offset: 3px; }
 footer { display: flex; justify-content: space-between; gap: 12px; padding: 19px 0 24px; border-top: 1px solid var(--line); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 850px) {
+  .coverage-grid { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 640px) {
   .bar, main, footer { width: calc(100% - 32px); }
   .bar { min-height: 61px; }

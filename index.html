@@ -6,8 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Check a website link for phishing warning signs and verify its DNS without opening the page.">
   <title>LinkLens — Website safety checker</title>
-  <link rel="stylesheet" href="styles.css?v=official-domain">
-  <script src="checker.js?v=official-domain" defer></script>
+  <link rel="stylesheet" href="styles.css?v=phishing-reports">
+  <script src="checker.js?v=phishing-reports" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -43,7 +43,7 @@
         <button type="button" data-example="https://example.com/?next=https%3A%2F%2Fexample.org">Embedded link</button>
         <button type="button" data-example="https://example.com.example.org" data-official-domain="example.com">Lookalike domain</button>
       </div>
-      <p class="privacy">LinkLens never opens the link. It sends the scanned hostname to Google Public DNS. The official domain comparison runs in your browser.</p>
+      <p class="privacy">LinkLens never opens the link. It sends the scanned hostname to Google Public DNS and checks the downloaded phishing list in your browser.</p>
       <p id="progress" class="visually-hidden" role="status"></p>
     </section>
 
@@ -90,6 +90,7 @@
         <div><span class="step-icon" aria-hidden="true">▤</span><h3>HTTPS in the URL</h3><p>Checks whether the link requests an encrypted connection.</p></div>
         <div><span class="step-icon" aria-hidden="true">◎</span><h3>URL warning signs</h3><p>Flags misleading address formats, lookalike characters, and other website addresses embedded in the link.</p></div>
         <div><span class="step-icon" aria-hidden="true">⌁</span><h3>Domain lookup</h3><p>Checks for DNS address records using a live public resolver.</p></div>
+        <div><span class="step-icon" aria-hidden="true">!</span><h3>Known phishing reports</h3><p>Checks the exact hostname against the <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener noreferrer">Phishing Hosts Blocklist</a>.</p></div>
       </div>
       <p class="scope">A clean result means these checks found no obvious red flags. Page content, certificates, live redirects, and malware are outside the scan.</p>
     </aside>
