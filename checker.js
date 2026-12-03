@@ -3,7 +3,7 @@
 const shorteners = new Set(['bit.ly', 'buff.ly', 'cutt.ly', 'is.gd', 'rb.gy', 't.co', 'tinyurl.com']);
 const dnsTypes = [{ type: 1, label: 'IPv4' }, { type: 28, label: 'IPv6' }];
 const scanLimit = 5;
-const phishingFeedUrl = 'https://malware-filter.gitlab.io/malware-filter/phishing-filter-hosts.txt';
+const phishingFeedUrl = 'https://malware-filter.gitlab.io/malware-filter/phishing-filter-splunk.csv';
 const phishingFeedMaxAge = 48 * 60 * 60 * 1000;
 const phishingFeedCacheTime = 15 * 60 * 1000;
 let cachedPhishingFeed;
@@ -153,11 +153,36 @@ async function inspectDns(target, fetcher = fetch) {
   }
 }
 
+function phishingPageKey(hostname, url) {
+  return hostname + (url.pathname + url.search).replace(/%[\da-f]{2}/gi, escape => escape.toUpperCase());
+}
+
+function parsePhishingFeed(text) {
+  if (!/^"host","path","message","updated"\r?$/m.test(text)) throw new Error('Phishing feed format changed.');
+  const hostnames = new Set();
+  const pages = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    // The published CSV starts each data row with quoted host and path columns.
+    const row = line.match(/^"([a-z0-9.-]+)","((?:[^"]|"")*)",/i);
+    if (!row) continue;
+    const hostname = row[1].toLowerCase().replace(/\.$/, '');
+    const path = row[2].replace(/""/g, '"');
+    if (!path) {
+      hostnames.add(hostname);
+    } else if (path.startsWith('/')) {
+      const url = new URL('https://example.invalid' + path);
+      pages.add(phishingPageKey(hostname, url));
+    }
+  }
+  if (!hostnames.size || !pages.size) throw new Error('Phishing feed is missing hostname or page entries.');
+  return { hostnames, pages };
+}
+
 async function loadPhishingFeed(fetcher) {
-  if (cachedPhishingFeed?.expiresAt > Date.now()) return cachedPhishingFeed.hostnames;
+  if (cachedPhishingFeed?.expiresAt > Date.now()) return cachedPhishingFeed;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetcher(phishingFeedUrl, { signal: controller.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
     if (!response.ok) throw new Error('Phishing feed unavailable.');
@@ -168,16 +193,9 @@ async function loadPhishingFeed(fetcher) {
       throw new Error('Phishing feed timestamp is missing or out of date.');
     }
 
-    const hostnames = new Set();
-    for (const line of text.split(/\r?\n/)) {
-      const hostname = line.match(/^0\.0\.0\.0[ \t]+([a-z0-9.-]+)[ \t]*$/i)?.[1];
-      if (hostname) hostnames.add(hostname.toLowerCase().replace(/\.$/, ''));
-    }
-    if (!hostnames.size) throw new Error('Phishing feed contained no entries.');
-
     const expiresAt = Math.min(now + phishingFeedCacheTime, generatedAt + phishingFeedMaxAge);
-    cachedPhishingFeed = { hostnames, expiresAt };
-    return hostnames;
+    cachedPhishingFeed = { ...parsePhishingFeed(text), expiresAt };
+    return cachedPhishingFeed;
   } finally {
     clearTimeout(timer);
   }
@@ -189,21 +207,24 @@ async function inspectPhishingReports(target, fetcher = fetch) {
     return { title, tone: 'unknown', state: 'Skipped', detail: 'This blocklist check applies to public domain names.' };
   }
 
-  let reportedHosts;
+  let feed;
   try {
-    reportedHosts = await loadPhishingFeed(fetcher);
+    feed = await loadPhishingFeed(fetcher);
   } catch {
     return { title, tone: 'unknown', state: 'Unavailable', detail: 'LinkLens could not load a current copy of the phishing blocklist.' };
   }
-  if (reportedHosts.has(target.domain)) {
-    return { title, tone: 'danger', state: 'Listed', detail: 'The Phishing Hosts Blocklist lists this exact hostname.' };
+  if (feed.pages.has(phishingPageKey(target.domain, target.url))) {
+    return { title, tone: 'danger', state: 'Listed page', detail: 'The Phishing URL Blocklist contains this hostname and the same path and query.' };
   }
-  return { title, tone: 'clear', state: 'No match', detail: 'This exact hostname was absent from the Phishing Hosts Blocklist. New or unreported phishing sites may be missing.' };
+  if (feed.hostnames.has(target.domain)) {
+    return { title, tone: 'danger', state: 'Listed hostname', detail: 'The Phishing URL Blocklist lists this exact hostname.' };
+  }
+  return { title, tone: 'clear', state: 'No match', detail: 'The Phishing URL Blocklist had no matching page or hostname. New or unreported phishing sites may be missing.' };
 }
 
 function summarize(checks) {
   if (checks.some(check => check.tone === 'danger')) {
-    return { tone: 'danger', label: 'Reported hostname', title: 'Phishing report found', detail: 'The exact hostname appears on a phishing blocklist. Avoid opening the link or entering information.' };
+    return { tone: 'danger', label: 'Reported phishing', title: 'Phishing report found', detail: 'A phishing blocklist lists this page or hostname. Avoid opening the link or entering information.' };
   }
   if (checks.some(check => check.tone === 'caution')) {
     return { tone: 'caution', label: 'Use caution', title: 'Warning signs found', detail: 'Review the findings before opening the link or entering any information.' };

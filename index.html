@@ -8,7 +8,7 @@
   <title>LinkLens — Website safety checker</title>
   <link rel="stylesheet" href="styles.css?v=qr-image">
   <script src="vendor/jsQR-1.4.0.js" defer></script>
-  <script src="checker.js?v=qr-image" defer></script>
+  <script src="checker.js?v=phishing-pages" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -97,7 +97,7 @@
         <div><span class="step-icon" aria-hidden="true">▤</span><h3>HTTPS in the URL</h3><p>Checks whether the link requests an encrypted connection.</p></div>
         <div><span class="step-icon" aria-hidden="true">◎</span><h3>URL warning signs</h3><p>Flags misleading address formats, lookalike characters, and other website addresses embedded in the link.</p></div>
         <div><span class="step-icon" aria-hidden="true">⌁</span><h3>Domain lookup</h3><p>Checks for DNS address records using a live public resolver.</p></div>
-        <div><span class="step-icon" aria-hidden="true">!</span><h3>Known phishing reports</h3><p>Checks the exact hostname against the <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener noreferrer">Phishing Hosts Blocklist</a>.</p></div>
+        <div><span class="step-icon" aria-hidden="true">!</span><h3>Known phishing reports</h3><p>Checks the hostname and exact page address against the <a href="https://gitlab.com/malware-filter/phishing-filter" target="_blank" rel="noopener noreferrer">Phishing URL Blocklist</a>.</p></div>
       </div>
       <p class="scope">A clean result means these checks found no obvious red flags. Page content, certificates, live redirects, and malware are outside the scan.</p>
     </aside>
