@@ -55,6 +55,10 @@ label { display: block; font-weight: 650; margin-bottom: 11px; }
 .official-field .optional, .official-field p { color: var(--muted); font-size: .875rem; font-weight: 400; }
 #official-domain { min-height: 42px; width: min(100%, 380px); }
 .official-field p { margin-top: 6px; line-height: 1.5; }
+.qr-controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin-top: 16px; color: var(--muted); font-size: .875rem; }
+#qr-status { flex-basis: 100%; line-height: 1.5; }
+#qr-status:not(:empty) { margin-top: 8px; }
+#qr-status[data-tone="caution"] { color: var(--amber); }
 #submit { min-height: 56px; border: 0; border-radius: 10px; min-width: 130px; padding-inline: 20px; background: var(--lime); color: #172412; font-weight: 760; }
 #submit:hover { background: #dcffa9; }
 #submit:disabled { cursor: wait; opacity: .7; }

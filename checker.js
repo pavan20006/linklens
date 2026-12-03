@@ -7,6 +7,9 @@ const phishingFeedUrl = 'https://malware-filter.gitlab.io/malware-filter/phishin
 const phishingFeedMaxAge = 48 * 60 * 60 * 1000;
 const phishingFeedCacheTime = 15 * 60 * 1000;
 let cachedPhishingFeed;
+const qrImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const maxQrFileSize = 10 * 1000 * 1000;
+const maxQrScanSide = 2048;
 
 function parseTarget(input) {
   const address = input.trim();
@@ -237,6 +240,39 @@ function reportText(report) {
   ].join('\n');
 }
 
+async function readQrImage(file) {
+  if (!qrImageTypes.has(file.type)) throw new Error('Choose a PNG, JPEG, or WebP image.');
+  if (file.size > maxQrFileSize) throw new Error('Choose a QR image that is 10 MB or smaller.');
+  if (typeof jsQR !== 'function') throw new Error('The QR reader could not load. Refresh LinkLens and try again.');
+
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = objectUrl;
+    try {
+      await image.decode();
+    } catch {
+      throw new Error('This image could not be opened. Try a different file.');
+    }
+
+    const scale = Math.min(1, maxQrScanSide / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('This browser could not read the image.');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(data, canvas.width, canvas.height);
+    if (!code) throw new Error('No QR code found. Try a sharper image cropped around the code.');
+    return code.data.trim();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 function setup() {
   const get = id => document.getElementById(id);
   const form = get('scan-form');
@@ -246,6 +282,9 @@ function setup() {
   const error = get('scan-error');
   const results = get('results');
   const progress = get('progress');
+  const chooseQr = get('choose-qr');
+  const qrFile = get('qr-file');
+  const qrStatus = get('qr-status');
   const examples = [...document.querySelectorAll('[data-example]')];
   const history = get('history');
   const historyList = get('history-list');
@@ -262,6 +301,16 @@ function setup() {
     officialInput.removeAttribute('aria-invalid');
     error.hidden = true;
     error.textContent = '';
+  }
+
+  function setBusy(busy) {
+    button.disabled = busy;
+    input.readOnly = busy;
+    officialInput.readOnly = busy;
+    chooseQr.disabled = busy;
+    qrFile.disabled = busy;
+    historyControls.disabled = busy;
+    examples.forEach(example => { example.disabled = busy; });
   }
 
   function render(report) {
@@ -372,6 +421,37 @@ function setup() {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   });
 
+  chooseQr.addEventListener('click', () => qrFile.click());
+  qrFile.addEventListener('change', async () => {
+    const file = qrFile.files[0];
+    qrFile.value = '';
+    if (!file || button.disabled) return;
+
+    setBusy(true);
+    qrStatus.dataset.tone = '';
+    qrStatus.textContent = 'Reading QR image…';
+    try {
+      const address = await readQrImage(file);
+      try {
+        if (address.length > input.maxLength) throw new Error();
+        parseTarget(address);
+      } catch {
+        throw new Error('This QR code does not contain a supported website address.');
+      }
+      clearError();
+      results.hidden = true;
+      input.value = address;
+      qrStatus.textContent = 'Link found. Review it above, then select Scan link.';
+      input.focus();
+    } catch (problem) {
+      qrStatus.dataset.tone = 'caution';
+      qrStatus.textContent = problem.message;
+    } finally {
+      setBusy(false);
+      if (qrStatus.dataset.tone === 'caution') chooseQr.focus();
+    }
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (button.disabled) return;
@@ -392,11 +472,8 @@ function setup() {
       return;
     }
 
-    button.disabled = true;
-    input.readOnly = true;
-    officialInput.readOnly = true;
-    historyControls.disabled = true;
-    examples.forEach(example => { example.disabled = true; });
+    setBusy(true);
+    qrStatus.textContent = '';
     button.textContent = 'Scanning…';
     progress.textContent = 'Checking ' + target.host + '.';
     try {
@@ -410,16 +487,15 @@ function setup() {
       renderHistory();
       render(report);
     } finally {
-      button.disabled = false;
-      input.readOnly = false;
-      officialInput.readOnly = false;
-      historyControls.disabled = false;
-      examples.forEach(example => { example.disabled = false; });
+      setBusy(false);
       button.textContent = 'Scan link';
       progress.textContent = '';
     }
   });
-  input.addEventListener('input', clearError);
+  input.addEventListener('input', () => {
+    qrStatus.textContent = '';
+    clearError();
+  });
   officialInput.addEventListener('input', clearError);
   examples.forEach(example => {
     example.addEventListener('click', () => {
