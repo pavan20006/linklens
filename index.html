@@ -8,7 +8,7 @@
   <title>LinkLens — Website safety checker</title>
   <link rel="stylesheet" href="styles.css?v=qr-image">
   <script src="vendor/jsQR-1.4.0.js" defer></script>
-  <script src="checker.js?v=phishing-pages" defer></script>
+  <script src="checker.js?v=defanged-address" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -68,12 +68,13 @@
       <ul class="checks" id="checks"></ul>
       <div class="result-bottom">
         <button type="button" class="secondary-button" id="copy-report">Copy report</button>
+        <button type="button" class="secondary-button" id="copy-defanged">Copy defanged address</button>
         <button type="button" class="secondary-button" id="download-report">Download report</button>
         <a id="reputation" target="_blank" rel="noopener noreferrer" hidden>Check domain reputation on Google</a>
       </div>
       <p id="copy-status" class="copy-status" role="status"></p>
       <div id="copy-fallback" class="copy-fallback" hidden>
-        <label for="copy-text">Scan report</label>
+        <label for="copy-text">Text to copy</label>
         <textarea id="copy-text" rows="6" readonly></textarea>
       </div>
     </section>

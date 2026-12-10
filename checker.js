@@ -261,6 +261,14 @@ function reportText(report) {
   ].join('\n');
 }
 
+function defangedAddress(report) {
+  const https = report.protocol === 'HTTPS';
+  const scheme = https ? 'hxxps' : 'hxxp';
+  const host = report.host.replaceAll('.', '[.]').replaceAll(':', '[:]');
+  const port = report.port === (https ? '443' : '80') ? '' : '[:]' + report.port;
+  return scheme + '[:]//' + host + port;
+}
+
 async function readQrImage(file) {
   if (!qrImageTypes.has(file.type)) throw new Error('Choose a PNG, JPEG, or WebP image.');
   if (file.size > maxQrFileSize) throw new Error('Choose a QR image that is 10 MB or smaller.');
@@ -310,7 +318,6 @@ function setup() {
   const history = get('history');
   const historyList = get('history-list');
   const historyControls = get('history-controls');
-  const copyButton = get('copy-report');
   const copyStatus = get('copy-status');
   const fallback = get('copy-fallback');
   const copyText = get('copy-text');
@@ -409,24 +416,31 @@ function setup() {
     input.focus();
   });
 
-  copyButton.addEventListener('click', async () => {
+  async function copyResult(value, successMessage) {
     const report = currentReport;
-    const value = reportText(report);
     try {
       await navigator.clipboard.writeText(value);
       if (report === currentReport && !results.hidden) {
         fallback.hidden = true;
-        copyStatus.textContent = 'Report copied.';
+        copyStatus.textContent = successMessage;
       }
     } catch {
       if (report === currentReport && !results.hidden) {
-        copyStatus.textContent = 'Select and copy the report below.';
+        copyStatus.textContent = 'Copy the text below.';
         copyText.value = value;
         fallback.hidden = false;
         copyText.focus();
         copyText.select();
       }
     }
+  }
+
+  get('copy-report').addEventListener('click', () => {
+    return copyResult(reportText(currentReport), 'Report copied.');
+  });
+
+  get('copy-defanged').addEventListener('click', () => {
+    return copyResult(defangedAddress(currentReport), 'Defanged address copied.');
   });
 
   get('download-report').addEventListener('click', () => {

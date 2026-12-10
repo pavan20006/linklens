@@ -6,6 +6,8 @@ The report shows the actual host, protocol, and port. It flags links that contai
 
 Enter an **Official domain** to compare the scanned hostname with a domain you already trust. An exact match is shown separately from a subdomain or a different domain. The comparison stays in the browser and is included in the report.
 
+Select **Copy defanged address** to share a suspicious destination in plain text, such as `hxxps[:]//example[.]com`. The copied text includes the scheme, hostname, and any nonstandard port. Paths, query strings, fragments, and credentials are omitted.
+
 Choose Select **Choose QR image**  to read a QR code from a PNG, JPEG, or WebP image up to 10 MB. LinkLens puts the decoded address in the scan field for review. The image stays on your device, and scanning starts when you select **Scan link**. QR decoding uses [jsQR 1.4.0](https://github.com/cozmo/jsQR) under the [Apache 2.0 license](vendor/jsQR-LICENSE.txt).
 
 LinkLens downloads the [Phishing URL Blocklist](https://gitlab.com/malware-filter/phishing-filter) and checks for exact hostname matches and specific pages in the browser. A page match compares the hostname, path, and query string. The feed request contains no scanned hostname or URL, and the report shows the match type without printing the scanned path or query. The feed is published by Malware Filter and its filters are licensed under [CC BY-SA 4.0](https://gitlab.com/malware-filter/phishing-filter#license). For a separate reputation check, use the Google Safe Browsing link shown in the results.
